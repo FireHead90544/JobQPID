@@ -4,7 +4,7 @@ An intelligent (yet I-believe-crap) career companion platform that bridges the g
 
 Built entirely for an interview assessment project (PS: Excelled UwU). Though, who ever relies on such crap? Fools. Anyways, just publishing it because why not (wasted time better be worth something lol).
 
-![Dashboard Preview](public/globe.svg) *(FIXME: to be updated)*
+<img width="1356" height="938" alt="image" src="https://github.com/user-attachments/assets/4861b816-abb6-4e2c-a61f-dd808ab5dbbe" />
 
 ## 🚀 Key Features
 
