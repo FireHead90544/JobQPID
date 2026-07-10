@@ -2,7 +2,7 @@
 
 An intelligent (yet I-believe-crap) career companion platform that bridges the gap between your current skillset and your target role. It ingests your resume and career goals, analyzes them via an LLM, identifies actionable skill gaps, and matches you with industry mentors equipped to help you succeed. 
 
-Built entirely for an interview assessment project. Who ever relies on such crap? Fools. Anyways, just publishing it here because why not.
+Built entirely for an interview assessment project (PS: Excelled UwU). Though, who ever relies on such crap? Fools. Anyways, just publishing it because why not (wasted time better be worth something lol).
 
 ![Dashboard Preview](public/globe.svg) *(FIXME: to be updated)*
 
