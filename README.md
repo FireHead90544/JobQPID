@@ -1,29 +1,58 @@
 # JobQPID 🎯
 
-An AI-powered career companion designed to help freshers and engineers land their dream jobs. JobQPID takes your resume, goals, and confidence levels, uses AI to analyze your gaps, and matches you with real-world mentors who can help you cross the finish line.
+An intelligent (yet I-believe-crap) career companion platform that bridges the gap between your current skillset and your target role. It ingests your resume and career goals, analyzes them via an LLM, identifies actionable skill gaps, and matches you with industry mentors equipped to help you succeed. 
+
+Built entirely for an interview assessment project. Who ever relies on such crap? Fools. Anyways, just publishing it here because why not.
 
 ![Dashboard Preview](public/globe.svg) *(FIXME: to be updated)*
 
-## 🚀 Features
+## 🚀 Key Features
 
-- **AI Readiness Scoring**: Upload your resume and get an instant score on how prepared you are for your target role.
-- **Actionable Gap Analysis**: The system specifically highlights what your resume is missing (e.g., "Build a full-stack project", "Learn System Design").
-- **Smart Mentor Matching**: Instead of showing random people, the analysis system matches your specific skill gaps to mentors who have explicit experience solving those problems.
-- **Integrated Booking System**: View mentor availability and book sessions directly on the platform.
-- **Admin Dashboard**: Minimal system view for managing all active mentor bookings.
+- **Readiness Scoring**: Get an instant percentage score on how prepared you are for a specific target role based on your uploaded resume.
+- **Actionable Gap Analysis**: Identify exact missing skills in your profile (e.g., "Build a full-stack project", "Learn System Design").
+- **Smart Mentor Matching**: The system dynamically evaluates your specific skill gaps against a database of mentors and explicitly explains *why* each mentor is a perfect fit for you.
+- **Integrated Booking System**: View dynamic mentor availability and lock in 30-minute 1-on-1 sessions.
+- **Admin Dashboard**: A secure, minimal view for managing active mentor bookings across the platform.
+
+## 🏗 System Architecture & Flow
+
+The application is designed to be highly responsive while aggressively protecting upstream AI rate limits. Here is how the pieces fit together under the hood:
+
+### 1. Data Ingestion & Onboarding
+Users sign up via Credentials or Google OAuth. During the onboarding flow, they input their target role, self-assessed confidence levels, and upload a PDF resume. The backend extracts raw text using `pdf-parse`.
+
+### 2. AI Analysis Engine (Gemma 4 / Gemini)
+The extracted text is pushed through a structured LLM orchestration pipeline. We use strict prompting and JSON schemas to extract exactly 10 key skills, summarize projects, generate the Readiness Score, and identify skill gaps. We batch the "Why this mentor?" explanations into a single LLM call rather than looping over mentors to reduce network overhead.
+
+### 3. Aggressive Caching & Fallbacks
+Running LLM calls on every dashboard load would immediately trigger API rate limits (or rack up bills). 
+- **The Cache:** Once onboarding completes, the LLM pipeline runs *once*. The score, gaps, and mentor explanations are serialized and cached in the `ReadinessResult` table. Subsequent dashboard visits hit this cache, bypassing the LLM entirely for instant sub-10ms loads.
+- **Fallbacks:** If the generative AI API goes down, the system gracefully degrades to a deterministic, math-based score calculation and serves generic mentor advice. The app *never* crashes due to upstream AI failures.
+
+### 4. Edge-Safe Middleware Protection
+Unauthenticated access is blocked at the perimeter using Next.js Middleware. Instead of booting up full Node-based auth modules, the middleware directly parses the HTTP-only JWT `authjs.session-token` cookie at the edge. This provides extremely low-latency security without the overhead of database session lookups.
+
+### 5. Application Routes & Endpoints
+Here are the major routes you can test out locally once the app is running:
+- **`/` (Home)**: The landing page explaining the platform.
+- **`/auth/signin` & `/auth/signup`**: The authentication portals (Credentials or Google OAuth).
+- **`/onboarding`**: The core multi-step form to input your tech role, confidence level, and upload your PDF resume.
+- **`/dashboard`**: The main hub where you'll see your AI Readiness Score, Gap Analysis, and your Recommended Mentors.
+- **`/booking/[mentorId]`**: The calendar interface to view a specific mentor's availability and book a 30-minute slot.
+- **`/admin`**: A protected route (only accessible to the `ADMIN_EMAIL` env variable) to view all active bookings across the platform.
 
 ## 🛠 Tech Stack
 
 - **Framework**: Next.js 16 (App Router) + React 19
-- **UI**: Tailwind CSS v4 + shadcn/ui + Framer Motion (for charts)
+- **UI**: Tailwind CSS v4 + shadcn/ui + Framer Motion
 - **Database**: SQLite (dev) / PostgreSQL (prod) + Prisma ORM v7
-- **Authentication**: NextAuth.js (Auth.js v5) - Credentials & Google OAuth
-- **AI Integration**: Google Gemini 2.0 Flash / Gemma 3 27B
+- **Authentication**: NextAuth.js (Auth.js v5) - Credentials & Google OAuth (JWT Session Strategy)
+- **AI Integration**: Google Gemini 2.0 Flash / Gemma 4 31B (via `@google/genai` SDK)
 - **Document Parsing**: `pdf-parse`
 
 ## 🏃‍♂️ Getting Started (Local Setup)
 
-Built using SQLite by default so it's incredibly easy to spin up locally without needing Docker or a managed database.
+The local environment uses SQLite, making it incredibly easy to spin up without needing Docker or a managed database instance.
 
 **1. Clone the repository and install dependencies:**
 ```bash
@@ -67,20 +96,11 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) and you're good to go!
 
-## 🌊 The App Flow
-
-If you're wondering how the pieces fit together:
-1. **Signup**: User creates an account via credentials or Google.
-2. **Onboarding**: Multi-step form where they select their role (Frontend, Designing, AI/ML, etc.), target companies, and upload a PDF resume.
-3. **AI Extraction**: `pdf-parse` grabs the text, sends it to LLM Analysis Engine, and extracts exactly 10 skills and up to 3 project summaries.
-4. **Scoring & Mentors**: Wait state while LLM Analysis Engine grades the profile against the target role, generates "Gaps", and explicitly explains *why* the top 5 mentors in our database are a perfect fit for this specific user.
-5. **Dashboard**: The results are heavily cached in the database so subsequent loads are instant and don't burn through AI rate limits. You can hit **Restart Onboarding** at any time to explicitly wipe the cache and run the AI again.
-
 ---
 
 ## 🐘 Migrating to Postgres (Production Ready)
 
-SQLite is fantastic for development, but for Vercel/production deployments, you'll want to switch to PostgreSQL. Here is exactly how to do it:
+SQLite is fantastic for development, but for Vercel or other serverless production deployments, you should switch to PostgreSQL to avoid concurrent write locks and filesystem issues. Here is exactly how to do it:
 
 **1. Update `prisma/schema.prisma`:**
 Change the provider from `sqlite` to `postgresql`:
@@ -92,7 +112,7 @@ datasource db {
 ```
 
 **2. Update your `.env`:**
-Replace the local file path with your Neon/Supabase/RDS connection string:
+Replace the local file path with your Neon, Supabase, or AWS RDS connection string:
 ```bash
 DATABASE_URL="postgresql://user:password@host:5432/dbname?schema=public"
 ```
@@ -117,7 +137,7 @@ npx prisma generate
 npx prisma db seed
 ```
 
-That's it! 
+That's it! You're ready to deploy.
 
 ## 📝 License
 
