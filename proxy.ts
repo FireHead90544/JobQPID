@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 // pure edge middleware — no nextauth, no prisma, no native modules
 // checks for the session cookie that next-auth sets
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // check for nextauth session token (set by credentials or oauth)
