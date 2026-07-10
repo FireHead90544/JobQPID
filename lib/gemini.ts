@@ -1,8 +1,6 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-
-const model = genAI.getGenerativeModel({ model: "gemma-3-27b-it" });
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
 interface ReadinessInput {
     roleType: string;
@@ -49,8 +47,15 @@ Return ONLY valid JSON (no markdown, no code fences):
 Be realistic. A confidence of 1-2 with no resume should score 15-35. Confidence 3 with some signals should be 35-55. Confidence 4-5 with good signals should be 55-80. Almost nobody scores above 85 without strong signals. Scale accordingly.`;
 
     try {
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
+        const response = await ai.models.generateContent({
+            model: "gemma-4-31b-it",
+            contents: prompt,
+            config: {
+                temperature: 0.1,
+                maxOutputTokens: 8192
+            }
+        });
+        const text = response.text || "";
         const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         return JSON.parse(cleaned) as { score: number; explanation: string };
     } catch (err) {
@@ -87,8 +92,15 @@ Return ONLY valid JSON array (no markdown, no code fences):
 Return 3-5 gaps. Be specific and actionable. Focus on practical things they can fix.`;
 
     try {
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
+        const response = await ai.models.generateContent({
+            model: "gemma-4-31b-it",
+            contents: prompt,
+            config: {
+                temperature: 0.2,
+                maxOutputTokens: 8192
+            }
+        });
+        const text = response.text || "";
         const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         return JSON.parse(cleaned) as GapItem[];
     } catch (err) {
@@ -135,8 +147,15 @@ Return ONLY a valid JSON object (no markdown, no code fences) where keys are the
 {"1": "explanation for mentor 1", "2": "explanation for mentor 2", ...}`;
 
     try {
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
+        const response = await ai.models.generateContent({
+            model: "gemma-4-31b-it",
+            contents: prompt,
+            config: {
+                temperature: 0.4,
+                maxOutputTokens: 8192
+            }
+        });
+        const text = response.text || "";
         const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         const parsed = JSON.parse(cleaned) as Record<string, string>;
 
@@ -181,8 +200,15 @@ Return ONLY valid JSON (no markdown, no code fences):
 Note: Use the exact literal string "\\n" (backslash n) to separate projects instead of actual newlines, to ensure the output is valid parsable JSON.`;
 
     try {
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
+        const response = await ai.models.generateContent({
+            model: "gemma-4-31b-it",
+            contents: prompt,
+            config: {
+                temperature: 0.1,
+                maxOutputTokens: 8192
+            }
+        });
+        const text = response.text || "";
         const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         return JSON.parse(cleaned) as { extractedSkills: string; extractedProjects: string; roleAlignment: string };
     } catch (err) {
